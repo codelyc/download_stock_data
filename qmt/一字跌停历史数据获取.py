@@ -3,31 +3,31 @@ import pandas as pd
 from xtquant import xtdata
 
 rules_map = {
-    '60': 10,
-    '00': 10,
-    '30': 20,
-    '68': 20,
-    '8': 30,
-    'ST': 5,
-    '159821': 20,
-    '159681': 20,
-    '588090': 20,
-    '588000': 20,
-    '588380': 20,
-    '1': 10,
-    '5': 10,
+    '60': 9.5,
+    '00': 9.5,
+    '30': 19.5,
+    '68': 19.5,
+    '8': 29.5,
+    'ST': 4.5,
+    '159821': 19.5,
+    '159681': 19.5,
+    '588090': 19.5,
+    '588000': 19.5,
+    '588380': 19.5,
+    '1': 9.5,
+    '5': 9.5,
     'default': 20
 }
 
 
 def init(C):
-    # ¶¨Ê±Æ÷ ¶¨Ê±´¥·¢Ö¸¶¨º¯Êı
+    # å®šæ—¶å™¨ å®šæ—¶è§¦å‘æŒ‡å®šå‡½æ•°
     main(C)
 
 
 def main(C):
-    start_time = "20230101"
-    end_time = "20230201"
+    start_time = "20220101"
+    end_time = "20240101"
     path = r'C:/code/data/test.csv'
     get_chinext_is_limit_down(path, start_time, end_time, C)
 
@@ -43,16 +43,17 @@ def get_stock_data1(C, stock_code, start_time, end_time=''):
 
 def get_chinext_is_limit_down(path, start_time, end_time, C):
     """
-            path (str): ´æ´¢Â·¾¶
-            start_date (str): ¿ªÊ¼ÈÕÆÚ£¬¸ñÊ½Îª 'YYYYMMDD'£¬ÀıÈç '20240212'¡£
-            end_date (str): ½áÊøÈÕÆÚ£¬¸ñÊ½Îª 'YYYYMMDD'£¬ÀıÈç '20240215'¡£
+            path (str): å­˜å‚¨è·¯å¾„
+            start_date (str): å¼€å§‹æ—¥æœŸï¼Œæ ¼å¼ä¸º 'YYYYMMDD'ï¼Œä¾‹å¦‚ '20240212'ã€‚
+            end_date (str): ç»“æŸæ—¥æœŸï¼Œæ ¼å¼ä¸º 'YYYYMMDD'ï¼Œä¾‹å¦‚ '20240215'ã€‚
     """
     stocks = get_all_chinext_stock_code(C)
-    # ³õÊ¼»¯Ò»¸ö¿ÕµÄ DataFrame
+    # åˆå§‹åŒ–ä¸€ä¸ªç©ºçš„ DataFrame
     all_stock = pd.DataFrame(columns=['stime', 'stock_code'])
     for stock_code in stocks:
-        if not deal_stock_func_filter_st(stock_code, C):
-            continue
+        # filter st
+        #if not deal_stock_func_filter_st(stock_code, C):
+        #    continue
         stock_info = get_stock_data(C, stock_code, start_time, end_time)
         if not stock_info:
             continue
@@ -61,13 +62,14 @@ def get_chinext_is_limit_down(path, start_time, end_time, C):
         if stock_info is None:
             continue
         all_stock = pd.concat([all_stock, stock_info], ignore_index=True)
+        print(f"finish {stock_code}")
     all_stock.to_csv(path, index=False, header=True, encoding='utf-8-sig')
     print("end")
 
 
 def deal_stock_func_filter_st(stock, C):
     '''
-    ¹ıÂËstºÍ*st
+    è¿‡æ»¤stå’Œ*st
     '''
     stock_name = C.get_stock_name(stock)
     if "st" in stock_name.lower():
@@ -76,7 +78,7 @@ def deal_stock_func_filter_st(stock, C):
 
 
 def get_all_chinext_stock_code(C):
-    stocks = C.get_stock_list_in_sector('»¦ÉîA¹É')
+    stocks = C.get_stock_list_in_sector('æ²ªæ·±Aè‚¡')
     return stocks
 
 
@@ -89,15 +91,15 @@ def get_stock_data(C, stock_code, start_time, end_time=''):
 
 
 def is_limit_down(stock, stock_code):
-    stock['prev_close'] = stock['close'].shift(1)  # Ç°Ò»ÌìµÄÊÕÅÌ¼Û
-    stock['expected_price'] = (stock['prev_close'] - stock['prev_close'] * get_limit_down_radio(stock_code) / 100).round(3)  # ÀíÂÛ¼Û¸ñ
+    stock['prev_close'] = stock['close'].shift(1)  # å‰ä¸€å¤©çš„æ”¶ç›˜ä»·
+    stock['expected_price'] = (stock['prev_close'] - stock['prev_close'] * get_limit_down_radio(stock_code) / 100).round(3)  # ç†è®ºä»·æ ¼
     stock['is_limit_down'] = (stock['high'] == stock['close']) & (stock['close'] <= stock['expected_price']) & (
             stock['high'] == stock['low'])
     limit_down_rows = stock[stock['is_limit_down']]
 
     if not limit_down_rows.empty:
         limit_down_rows['stock_code'] = stock_code
-        # Ö»±£Áô 'time' ºÍ 'stock_code' ÕâÁ½ÁĞ
+        # åªä¿ç•™ 'time' å’Œ 'stock_code' è¿™ä¸¤åˆ—
         new_data = limit_down_rows[['stime', 'stock_code']]
         return new_data
     return None
@@ -107,4 +109,4 @@ def get_limit_down_radio(stock_code) -> float:
     for key in rules_map:
         if stock_code.startswith(key):
             return rules_map[key]
-    return 10
+    return 9.5
