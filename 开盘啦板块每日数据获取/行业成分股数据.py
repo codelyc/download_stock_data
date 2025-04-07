@@ -12,7 +12,7 @@ import requests
 import json
 import urllib3
 
-from utils.util import add_temp_to_filename
+from utils.file_utils import save_dataframe_to_csv
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -95,33 +95,6 @@ def get_trading_days_in_range(start_time: str, end_time: str) -> list[str]:
     # 返回格式化后的交易日列表
     return formatted_trading_days
 
-
-# start_date：开始时间  end_date： 结束时间
-def get_field_data(start_date: str, end_date: str, directory: str, field_directory: str) -> None:
-    """
-        获取板块成分股数据
-        start_date (str): 开始日期，格式为 'YYYYMMDD'，例如 '20240212'。
-        end_date (str): 结束日期，格式为 'YYYYMMDD'，例如 '20240215'。
-    """
-    date_range = get_trading_days_in_range(start_date, end_date)
-    # 获取所有板块数据
-    all_stock_codes = get_all_filed_stock_data(field_directory)
-    for date in date_range:
-        print(f"请求数据：{date}")
-        # 创建日期目录
-        date_directory = f'{directory}/{date}'
-        if not os.path.exists(date_directory):
-            os.makedirs(date_directory)
-        # 遍历所有板块
-        for stock_code in all_stock_codes:
-            data = request_bankua(int(date), stock_code)
-            if len(data) == 0:
-                continue
-            processed_data = process_data(data)
-            file_name = add_temp_to_filename(f'./{date_directory}/{stock_code}.csv')
-            processed_data.to_csv(file_name, index=False, header=True, encoding='utf-8-sig')
-
-
 def process_data(data: list[Any]) -> pd.DataFrame:
     """
     数据处理，将请求的数据存储到文件中
@@ -139,7 +112,6 @@ def process_data(data: list[Any]) -> pd.DataFrame:
                             '所属板块', '区间涨幅%', '成交额', '实际流通', '量比', '300w大单净额']
     return df_processed
 
-
 def get_all_filed_stock_data(field_directory: str) -> list[str]:
     # 读取文件
     df = pd.read_csv(field_directory)  # 替换为您的文件路径
@@ -149,13 +121,54 @@ def get_all_filed_stock_data(field_directory: str) -> list[str]:
     return first_column_data
 
 
+def get_industry_components_data(start_date: str, end_date: str, output_dir: str, snapshot_file: str) -> None:
+    """
+    获取板块成分股数据，并保存为 CSV 文件。
+
+    该函数通过 get_trading_days_in_range 获取指定日期区间内的交易日（仅开市日期），
+    然后遍历每个交易日和每个板块（行业）代码，调用 request_bankua 请求数据，
+    如果请求数据为空或出现异常，则无限重试直到成功获取数据，
+    对获取到的数据调用 process_data 进行处理后，保存到指定输出目录下，
+    文件路径格式为：{output_dir}/{交易日期}/{板块代码}.csv。
+
+    参数:
+        :param start_date: 开始日期，格式为 'YYYYMMDD'，例如 '20240212'
+        :param end_date: 结束日期，格式为 'YYYYMMDD'，例如 '20240215'
+        :param output_dir: 数据保存的主目录（例如 '板块成分股数据'）
+        :param snapshot_file: 用于获取市场当天有哪些行业数据的快照文件
+    返回:
+        None
+    """
+    # 获取指定日期区间内的交易日列表
+    trading_days: List[str] = get_trading_days_in_range(start_date, end_date)
+    
+    # 获取所有板块（行业）代码
+    industry_codes = get_all_filed_stock_data(snapshot_file)
+    
+    for trade_date in trading_days:
+        print(f"请求数据：{trade_date}")
+        # 构建交易日对应的输出目录，并确保目录存在
+        date_dir = os.path.join(output_dir, trade_date)
+        
+        # 遍历所有板块代码
+        for industry_code in industry_codes:
+            # 无限重试，直到获取到非空数据
+            while True:
+                try:
+                    raw_data = request_bankua(int(trade_date), industry_code)
+                    if raw_data and len(raw_data) != 0:
+                        break
+                except Exception as e:
+                    print(f"请求 {trade_date} 的 {industry_code} 数据发生错误: {e}. 重试中...")
+                    time.sleep(1)
+            processed_data = process_data(raw_data)
+            file_path = os.path.join(date_dir, f"{industry_code}.csv")
+            save_dataframe_to_csv(processed_data, file_path)
+
+
 if __name__ == '__main__':
-    # 获取近两年的数据
-    # "881163"
-    # today = datetime.today()
-    today = '20250210'
-    # today = datetime.strptime('20240410', '%Y%m%d')
-    two_years_ago = '20230610'
-    date_directory = f'./data/板块个股数据'
-    field_directory = f'./data/板块数据/20250211.csv'
-    get_field_data(two_years_ago, today, date_directory, field_directory)
+    start_date = '20230610'
+    end_date = '20250210'
+    output_dir = f'./data/行业成分个股数据'
+    snapshot_file = f'./data/行业当天数据快照数据/20250211.csv' 
+    get_industry_components_data(start_date, end_date, output_dir, snapshot_file)

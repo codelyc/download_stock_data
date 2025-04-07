@@ -4,8 +4,8 @@
 import time
 import requests
 import pandas as pd
-from utils.util import get_trading_days_in_range, add_temp_to_filename
-
+from utils.util import get_trading_days_in_range
+from utils.file_utils import add_temp_to_filename, save_dataframe_to_csv
 
 #https://flash-api.xuangubao.com.cn/api/market_indicator/line?fields=rise_count,fall_count&date=2025-02-18
 def fetch_data_from_api(url: str) -> dict | None:
@@ -53,18 +53,6 @@ def process_response(response_data: dict, date: str, args: list) -> list:
         return []
 
 
-def save_to_csv(data, path, columns) -> None:
-    """
-    将数据存储为csv文件
-    :param data:
-    :param path:
-    :param columns:
-    :return:
-    """
-    # 将时间和股票代码的列表转换为 DataFrame
-    result_df1 = pd.DataFrame(data, columns=columns)
-    # 保存到CSV文件
-    result_df1.to_csv(path, index=False, header=True, encoding='utf-8-sig')
 
 
 def get_limit_stock_data(url: str, date: str, args: list) -> list:
@@ -109,8 +97,8 @@ def main(start_date: str, end_date: str) -> None:
         time.sleep(0.5)
     file_name = add_temp_to_filename(r'./data/涨跌停/涨跌停数量.csv')
     file_name1 = add_temp_to_filename(r'./data/涨跌停/涨跌数量.csv')
-    save_to_csv(limit, file_name, ['时间', '涨停数量', '跌停数量'])
-    save_to_csv(rise_and_fall, file_name1, ['时间', '上涨数量', '下跌数量'])
+    save_dataframe_to_csv(limit, file_name, ['时间', '涨停数量', '跌停数量'])
+    save_dataframe_to_csv(rise_and_fall, file_name1, ['时间', '上涨数量', '下跌数量'])
 
 
 if __name__ == "__main__":

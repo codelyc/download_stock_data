@@ -8,7 +8,8 @@ import pandas as pd
 import requests
 from datetime import datetime
 import urllib3
-from utils.util import add_temp_to_filename, get_trading_days_in_range
+from utils.util import get_trading_days_in_range
+from utils.file_utils import add_temp_to_filename
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 

@@ -4,6 +4,7 @@ import pandas as pd
 import urllib3
 import pandas_market_calendars as mcal
 from dateutil import parser
+import tushare as ts
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -60,19 +61,14 @@ def format_date(input_string: str, output_format: str) -> str:
     # 转换为目标格式
     return date_obj.strftime(output_format)
 
-def add_temp_to_filename(filename) -> str:
-    # 判断文件是否存在
-    if os.path.exists(filename):
-        # 如果文件存在，添加 'temp' 到文件名后面
-        dot_position = filename.rfind('.')
-        # 替换最后一个 '.' 为 '_temp.'
-        new_filename = filename[:dot_position] + '_temp' + filename[dot_position:]
-        return new_filename
-    else:
-        return filename
-
 
 def get_trading_days_in_range(start_time: str, end_time: str) -> list:
+    """
+    获取上海证券交易所的交易日历（A股）
+    :param start_time: str 时间格式任意
+    :param end_time: str 时间格式任意
+    :return: list[%Y%m%d]
+    """
     # 获取上海证券交易所的交易日历（A股）
     shse = mcal.get_calendar('SSE')
 
@@ -84,9 +80,27 @@ def get_trading_days_in_range(start_time: str, end_time: str) -> list:
     # 返回格式化后的交易日列表
     return formatted_trading_days
 
+def get_tushare_pro():
+    current_dir = os.path.dirname(os.path.abspath(__file__))  # 获取当前文件所在目录
+    with open(os.path.join(current_dir, '..','config', 'config.json'), 'r') as json_file:
+        config = json.load(json_file)  # 将 JSON 数据解析为 Python 字典
+    ts.set_token(config['tushare_token'])
+    pro = ts.pro_api()
+    return pro
+def tushare_get_open_trade_dates(start_date: str, end_date: str) -> pd.DataFrame:
+    """
+    获取指定时间区间内的交易日历，返回仅包含开市日期的 DataFrame
+    :param start_date: 开始日期，格式为 %Y%m%d
+    :param end_date: 结束日期，格式为 %Y%m%d
+    :return: 包含开市日期的 DataFrame
+    """
+    pro = get_tushare_pro()
+    calendar = pro.trade_cal(start_date=start_date, end_date=end_date, fields='cal_date, is_open')
+    open_dates = calendar[calendar['is_open'] == 1].reset_index(drop=True)
+    # 按日期正序排列，日期以字符串形式返回
+    open_dates = open_dates.sort_values(by='cal_date', ascending=True)
+    open_dates['cal_date'] = open_dates['cal_date'].astype(str)
+    return open_dates
 
 if __name__ == '__main__':
-    test_data = ['801511', '新型工业化', 1032, 0.323, 0, 488122809, 10459474, 47856215, -37396741, 2.264, 2386245089728,
-                 0, 13474700, 2998482036480, -1678924254, 40.4965, 28.4976, 4543, 0.323]
-    for i in range(len(test_data)):
-        print(f'{i}, {test_data[i]}')
+    tushare_get_open_trade_dates("20230101", "20230120")

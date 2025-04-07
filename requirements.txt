@@ -1,0 +1,8 @@
+pandas
+urllib3
+pandas_market_calendars
+python-dateutil
+akshare
+tushare
+requests
+loguru

@@ -22,7 +22,7 @@ def get_stock_industry_info(stock: str, currentData: str="20250211") -> str:
     :param currentData:
     :return:
     """
-    industry_composition_path = os.path.join(".", "data", "板块个股数据", currentData)
+    industry_composition_path = os.path.join(".", "data", "行业成分个股数据", currentData)
     industry_path = os.path.join(".", "data", "板块数据", currentData + ".csv")
     industry_df = pd.read_csv(industry_path )
     csv_files = [f for f in os.listdir(industry_composition_path) if f.endswith('.csv')]

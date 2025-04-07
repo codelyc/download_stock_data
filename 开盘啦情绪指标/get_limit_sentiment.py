@@ -4,7 +4,7 @@
 from loguru import logger
 import pandas as pd
 import requests, json
-from utils.util import add_temp_to_filename, get_trading_days_in_range
+from utils.file_utils import add_temp_to_filename
 
 def get_limit_sentiment() -> pd.DataFrame:
     """
