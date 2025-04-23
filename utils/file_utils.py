@@ -1,6 +1,9 @@
 import os
 import pandas as pd
-from typing import Optional, List
+from typing import Optional, List, Callable
+import functools
+import inspect
+
 
 def add_temp_to_filename(filename: str) -> str:
     # 判断文件是否存在
@@ -39,6 +42,42 @@ def save_dataframe_to_csv(data: pd.DataFrame, path: str, columns: Optional[List]
     # 保存到CSV文件
     result_df.to_csv(path, index=False, header=True, encoding='utf-8-sig')
 
+def save_to_stock_code_csv(dir_path: str):
+    """
+    装饰器：保存函数返回的 DataFrame 到 dir_path/{stock_code}.csv
+    被装饰的函数必须要有stock_code参数
+    :param dir_path: 保存的目录
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            # 获取函数参数名和值的绑定关系
+            bound_args = inspect.signature(func).bind(*args, **kwargs)
+            bound_args.apply_defaults()
+
+            # 获取 stock_code 参数的值
+            stock_code = bound_args.arguments.get("stock_code")
+            if stock_code is None:
+                raise ValueError("函数中必须包含名为 'stock_code' 的参数")
+
+            # 构造完整保存路径
+            os.makedirs(dir_path, exist_ok=True)
+            file_path = os.path.join(dir_path, f"{stock_code}.csv")
+
+            # 调用函数
+            df = func(*args, **kwargs)
+
+            if not isinstance(df, pd.DataFrame):
+                raise ValueError("被装饰函数必须返回 pandas.DataFrame")
+
+            # 保存为 CSV
+            if os.path.exists(file_path):
+                os.remove(file_path)
+
+            df.to_csv(file_path, index=False, header=True, encoding='utf-8-sig')
+            return df
+        return wrapper
+    return decorator
 
 def print_dataframe(df: pd.DataFrame, head: int = None) -> None:
     """

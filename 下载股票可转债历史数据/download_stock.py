@@ -1,7 +1,7 @@
 import os
 import time
 import akshare as ak
-from utils.file_utils import save_dataframe_to_csv
+from utils.file_utils import save_dataframe_to_csv, save_to_stock_code_csv
 from typing import Optional
 from utils.util import get_tushare_pro, get_trading_days_in_range
 import pandas as pd
@@ -11,6 +11,8 @@ import requests, json
 """
 本文件下载股票数据
 """
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))  # 获取当前文件所在目录
 
 def downnload_all_stock_codes_from_tushare():
     """
@@ -242,7 +244,97 @@ def download_stock_limit_price(start_date: str, end_date: str, output_dir: str) 
         save_dataframe_to_csv(limit_price, output_file)
         print(f"Finished downloading data for {stock_code}")
 
+@save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票集合竞价数据'))
+def get_acution_vol(stock_code: str):
+    """
+    获取股票的竞价数据
+    """
+    url = 'https://apphis.longhuvip.com/w1/api/index.php'
+    headers = {
+        'Host': 'apphis.longhuvip.com',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+        'Connection': 'keep-alive',
+        'Accept': '*/*',
+        'User-Agent': 'lhb/5.18.9 (com.kaipanla.www; build:0; iOS 18.4.0) Alamofire/4.9.1',
+        'Accept-Language': 'zh-Hans-CN;q=1.0',
+        'Accept-Encoding': 'gzip;q=1.0, compress;q=0.5'
+    }
+    data = {
+        'Index': '0',
+        'PhoneOSNew': '2',
+        'StockID': stock_code,
+        'Token': 'db15808d141e7c27017248aaf19ccd81',
+        'Type': 'd',
+        'UserID': '1929052',
+        'VerSion': '5.18.0.9',
+        'a': 'GetBidVolKLine',
+        'apiv': 'w39',
+        'c': 'StockLineData',
+        'st': '1000'
+    }
+
+    response = requests.post(url, headers=headers, data=data)
+    json_data = response.json()
+
+    # 自动提取能组成 DataFrame 的字段
+    df = pd.DataFrame(json_data)
+    df = df[['ZJJE', 'Vol', 'Date', 'ttag']]
+    rename_map = {
+        "ZJJE": "竞价主力净额",
+        "Vol": "竞价成交额",
+        "Date": "datetime",
+        "ttag": "竞价占昨日全天成交比",
+    }
+    df.rename(columns=rename_map, inplace=True)
+    return df
+
+@save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票大单净额'))
+def get_large_fund_net_inflow(stock_code: str):
+    """
+    获取资金净额
+    """
+    url = 'https://apphis.longhuvip.com/w1/api/index.php'
+    headers = {
+        'Host': 'apphis.longhuvip.com',
+        'Content-Type': 'application/x-www-form-urlencoded; charset=utf-8',
+        'Connection': 'keep-alive',
+        'Accept': '*/*',
+        'User-Agent': 'lhb/5.18.9 (com.kaipanla.www; build:0; iOS 18.4.0) Alamofire/4.9.1',
+        'Accept-Language': 'zh-Hans-CN;q=1.0',
+        'Accept-Encoding': 'gzip;q=1.0, compress;q=0.5'
+    }
+    data = {
+        'Index': '0',
+        'PhoneOSNew': '2',
+        'StockID': stock_code,
+        'Token': 'db15808d141e7c27017248aaf19ccd81',
+        'Type': 'd',
+        'UserID': '1929052',
+        'VerSion': '5.18.0.9',
+        'a': 'GetDaDanKLine2New',
+        'apiv': 'w39',
+        'c': 'StockLineData',
+        'st': '1000'
+    }
+    response = requests.post(url, headers=headers, data=data)
+    json_data = response.json()
+    df = pd.DataFrame(json_data)
+    df = df[['Date', 'DDJE']]
+    rename_map = {
+        "Date": "datetime",
+        "DDJE": "大单净额",
+    }
+    df.rename(columns=rename_map, inplace=True)
+    return df
+
 if __name__ == "__main__":
+
+    # 获取大单净额
+    get_large_fund_net_inflow('301000')
+
+    # 获取集合竞价数据
+    get_acution_vol('301000')
+
     current_dir = os.path.dirname(os.path.abspath(__file__))  # 获取当前文件所在目录
 
     # 下载所有股票列表form tushare，该接口一小时只能使用一次，所以先下载到本地，再读取
