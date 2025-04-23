@@ -216,7 +216,7 @@ def download_stock_limit_price(start_date: str, end_date: str, output_dir: str) 
     参数:
         :param start_date: 开始日期，格式为 %Y%m%d
         :param end_date: 结束日期，格式为 %Y%m%d
-        :param output_dir: 数据保存的目录，例如 '涨跌停价格'
+        :param output_dir: 数据保存的目录，例如 '股票涨跌停数据'
     
     说明:
         对于每只股票，如果数据下载过程中出现异常，则会无限重试，直到成功下载数据。
@@ -258,7 +258,7 @@ if __name__ == "__main__":
     download_daily_stock_indicators("2023-01-01", "2023-01-05", os.path.join(current_dir, 'data', "每日指标"))
 
     # 下载每日涨跌停数据
-    download_downup_data("2023-01-01", "2023-01-05", os.path.join(current_dir, 'data', "股票涨跌停数据"))
+    download_downup_data("1997-01-01", "2023-01-05", os.path.join(current_dir, 'data', "股票涨跌停数据"))
 
     # 下载股票日K数据 from akshare
     download_stock_daily_data_akshare("20230101", "20230105", os.path.join(current_dir, 'data', "股票日K数据"))
