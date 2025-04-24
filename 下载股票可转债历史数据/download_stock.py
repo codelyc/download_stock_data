@@ -3,7 +3,7 @@ import time
 import akshare as ak
 from utils.file_utils import save_dataframe_to_csv, save_to_stock_code_csv
 from typing import Optional
-from utils.util import get_tushare_pro, get_trading_days_in_range
+from utils.util import get_tushare_pro, get_all_A_stocks_code
 import pandas as pd
 import tushare as ts
 import requests, json
@@ -244,6 +244,7 @@ def download_stock_limit_price(start_date: str, end_date: str, output_dir: str) 
         save_dataframe_to_csv(limit_price, output_file)
         print(f"Finished downloading data for {stock_code}")
 
+@get_all_A_stocks_code
 @save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票集合竞价数据'))
 def get_acution_vol(stock_code: str):
     """
@@ -288,6 +289,7 @@ def get_acution_vol(stock_code: str):
     df.rename(columns=rename_map, inplace=True)
     return df
 
+@get_all_A_stocks_code
 @save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票大单净额'))
 def get_large_fund_net_inflow(stock_code: str):
     """
