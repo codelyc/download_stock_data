@@ -7,6 +7,7 @@ from dateutil import parser
 import tushare as ts
 import functools
 import time
+import adata
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -104,11 +105,10 @@ def tushare_get_open_trade_dates(start_date: str, end_date: str) -> pd.DataFrame
     open_dates['cal_date'] = open_dates['cal_date'].astype(str)
     return open_dates
 
-def get_all_A_stocks_code(posit:int=1, suffix: str=""):
+def get_all_A_stocks_code():
     """
     装饰器：获取 A 股股票代码(沪深a股)列表,并将参数传递给原函数,使原函数全量获取A股数据
-    :param posit: 后缀的位置，0表示前缀，1表示后缀
-    :param suffix: 股票代码后缀名
+    获取的 code 是没有任何前后缀的!!!
     """
     def decorator(func):
         @functools.wraps(func)
@@ -117,7 +117,6 @@ def get_all_A_stocks_code(posit:int=1, suffix: str=""):
             stock_df = ak.stock_zh_a_spot_em() # 获取所有沪深京所有的股票代码
             stock_df = stock_df[~stock_df["代码"].str.startswith("8")]
             stock_list = stock_df["代码"].tolist()
-            stock_list = [suffix + stock if posit == 0 else stock + suffix for stock in stock_list]
             # 如果没有股票列表，则返回提示
             if not stock_list:
                 raise ValueError("获取全量a股数据失败")
@@ -134,6 +133,55 @@ def get_all_A_stocks_code(posit:int=1, suffix: str=""):
         return wrapper
     return decorator
 
+def get_all_concept_code_east():
+    """
+    装饰器：获取 东方财富所有的概念代码
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            # 东方财富所有的概念代码
+            concept_df = adata.stock.info.all_concept_code_east()
+            concept_list = concept_df["index_code"].tolist()
+            if not concept_list:
+                raise ValueError("获取全量东方财富所有的概念代码失败")
+            for concept_code in concept_list:
+                print(f"正在处理东方财富概念 {concept_code} ...")
+                # 调用原函数，获取数据
+                while True:
+                    try:
+                        func(concept_code, *args, **kwargs)
+                        break
+                    except Exception as e:
+                        print(f"处理东方财富概念 {concept_code} 时出错: {e}, 准备休眠10s ...")
+                        time.sleep(10)
+        return wrapper
+    return decorator
+
+def get_all_industry_code_east():
+    """
+    装饰器：获取 东方财富所有的行业代码
+    """
+    def decorator(func):
+        @functools.wraps(func)
+        def wrapper(*args, **kwargs):
+            # 东方财富所有的概念代码
+            industry_df = ak.stock_board_industry_name_em()
+            industry_list = industry_df["行业代码"].tolist()
+            if not industry_list:
+                raise ValueError("获取全量东方财富所有的行业代码失败")
+            for industry_code in industry_list:
+                print(f"正在处理东方财富行业 {industry_code} ...")
+                # 调用原函数，获取数据
+                while True:
+                    try:
+                        func(industry_code, *args, **kwargs)
+                        break
+                    except Exception as e:
+                        print(f"处理东方财富行业 {industry_code} 时出错: {e}, 准备休眠10s ...")
+                        time.sleep(10)
+        return wrapper
+    return decorator
 
 if __name__ == '__main__':
     tushare_get_open_trade_dates("20230101", "20230120")

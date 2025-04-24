@@ -3,10 +3,11 @@ import time
 import akshare as ak
 from utils.file_utils import save_dataframe_to_csv, save_to_stock_code_csv
 from typing import Optional
-from utils.util import get_tushare_pro, get_all_A_stocks_code
+from utils.util import get_tushare_pro, get_all_A_stocks_code, get_all_concept_code_east, get_all_industry_code_east
 import pandas as pd
 import tushare as ts
 import requests, json
+import adata
 
 """
 本文件下载股票数据
@@ -246,9 +247,9 @@ def download_stock_limit_price(start_date: str, end_date: str, output_dir: str) 
 
 @get_all_A_stocks_code
 @save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票集合竞价数据'))
-def get_acution_vol(stock_code: str):
+def download_all_stocks_acution_vol(stock_code: str):
     """
-    获取股票的竞价数据
+    下载全量股票的竞价数据
     """
     url = 'https://apphis.longhuvip.com/w1/api/index.php'
     headers = {
@@ -291,9 +292,9 @@ def get_acution_vol(stock_code: str):
 
 @get_all_A_stocks_code
 @save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '股票大单净额'))
-def get_large_fund_net_inflow(stock_code: str):
+def download_all_stocks_large_fund_net_inflow(stock_code: str):
     """
-    获取资金净额
+    下载a股全量大单资金净额
     """
     url = 'https://apphis.longhuvip.com/w1/api/index.php'
     headers = {
@@ -329,13 +330,32 @@ def get_large_fund_net_inflow(stock_code: str):
     df.rename(columns=rename_map, inplace=True)
     return df
 
+@get_all_concept_code_east
+@save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '东方财富行业日K'))
+def download_all_east_concept_data(concept_code: str):
+    """
+    下载东方财富概念日K数据
+    """
+    df = adata.stock.market.get_market_concept_east(concept_code)
+    return df
+
+@get_all_industry_code_east
+@save_to_stock_code_csv(os.path.join(CURRENT_DIR, 'data', '东方财富行概念K'))
+def download_all_east_industry_data(industry_code: str):
+    """
+    下载东方财富行业日K数据
+    """
+    df = adata.stock.market.get_market_concept_east(industry_code)
+    return df
+
+
 if __name__ == "__main__":
 
     # 获取大单净额
-    get_large_fund_net_inflow('301000')
+    download_all_stocks_large_fund_net_inflow('301000')
 
     # 获取集合竞价数据
-    get_acution_vol('301000')
+    download_all_stocks_acution_vol('301000')
 
     current_dir = os.path.dirname(os.path.abspath(__file__))  # 获取当前文件所在目录
 

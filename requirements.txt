@@ -6,3 +6,4 @@ akshare
 tushare
 requests
 loguru
+adata
