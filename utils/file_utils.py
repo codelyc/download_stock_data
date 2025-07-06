@@ -89,3 +89,22 @@ def print_dataframe(df: pd.DataFrame, head: int = None) -> None:
         print(df.head(head))
     else:
         print(df)
+
+
+def get_csv_files(directory: str) -> List[str]:
+    """
+    获取指定目录下所有的CSV文件。
+
+    Args:
+        directory (str): 要扫描的目录路径。
+
+    Returns:
+        List[str]: 目录中所有CSV文件的文件名列表。
+    """
+    # 获取当前目录下所有文件
+    files = os.listdir(directory)
+
+    # 过滤出以'.csv'结尾的文件
+    csv_files = [file for file in files if file.endswith('.csv')]
+
+    return csv_files
