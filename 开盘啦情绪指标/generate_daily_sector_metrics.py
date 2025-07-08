@@ -39,14 +39,21 @@ def generate_metrics():
             grouped = daily_df.groupby('板块代码')
 
             for sector_code, group in grouped:
-                if sector_code not in all_metrics_by_sector:
-                    all_metrics_by_sector[sector_code] = []
+                # Ensure sector_code is an integer before using it
+                try:
+                    sector_code_int = int(float(str(sector_code)))
+                except (ValueError, TypeError):
+                    print(f"Warning: Could not convert sector code '{sector_code}' to int. Skipping.")
+                    continue
+
+                if sector_code_int not in all_metrics_by_sector:
+                    all_metrics_by_sector[sector_code_int] = []
                 
                 limit_up_count = group['板块涨停数量'].iloc[0] if not group.empty else 0
                 max_consecutive_boards = group['连扳数'].max()
                 max_sealed_volume = group['最大封单'].max()
 
-                all_metrics_by_sector[sector_code].append({
+                all_metrics_by_sector[sector_code_int].append({
                     'datetime': datetime_int,
                     '板块涨停数量': limit_up_count,
                     '最大连扳数': max_consecutive_boards,
@@ -59,12 +66,52 @@ def generate_metrics():
         print("No data was processed. Exiting.")
         return
 
+    kline_dir = os.path.join(base_dir, 'kpl连扳天梯出现的板块日K')
+
     print(f"\nSaving processed data for {len(all_metrics_by_sector)} sectors...")
     for sector_code, metrics in tqdm(all_metrics_by_sector.items(), desc="Saving sector files"):
+        # The sector_code from the dictionary keys is already an integer
         output_file_path = os.path.join(output_dir, f"{sector_code}.csv")
+        
+        # Create metrics dataframe
         sector_df = pd.DataFrame(metrics)
+        if sector_df.empty:
+            continue
         sector_df.sort_values(by='datetime', inplace=True)
-        sector_df.to_csv(output_file_path, index=False, encoding='utf-8-sig')
+
+        kline_file_path = os.path.join(kline_dir, f"{sector_code}.csv")
+        if os.path.exists(kline_file_path):
+            try:
+                kline_df = pd.read_csv(kline_file_path)
+                
+                # Ensure datetime columns are of the same integer type for merging
+                kline_df['datetime'] = pd.to_numeric(kline_df['datetime'].astype(str).str.replace('-', ''), errors='coerce')
+                kline_df.dropna(subset=['datetime'], inplace=True)
+                kline_df['datetime'] = kline_df['datetime'].astype(int)
+                
+                # Merge K-line data with metrics data
+                merged_df = pd.merge(kline_df, sector_df, on='datetime', how='left')
+                
+                # Fill NaN values in metrics columns with 0 after merging
+                metric_cols = ['板块涨停数量', '最大连扳数', '板块最大封单']
+                for col in metric_cols:
+                    if col in merged_df.columns:
+                        merged_df[col] = merged_df[col].fillna(0)
+                        # Try to convert to int, but allow float if necessary
+                        try:
+                            merged_df[col] = merged_df[col].astype(int)
+                        except (ValueError, TypeError):
+                            pass  # Keep as float if conversion fails
+                
+                merged_df.to_csv(output_file_path, index=False, encoding='utf-8-sig')
+
+            except Exception as e:
+                print(f"Could not merge for sector {sector_code}. Saving metrics only. Error: {e}")
+                sector_df.to_csv(output_file_path, index=False, encoding='utf-8-sig')
+        else:
+            # If no K-line file, just save the metrics
+            sector_df.to_csv(output_file_path, index=False, encoding='utf-8-sig')
+
 
     print(f"\nProcessing complete. All files saved in: {output_dir}")
 
