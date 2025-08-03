@@ -4,6 +4,10 @@ from utils.file_utils import get_csv_files
 import os
 from typing import List
 
+"""
+获取  存在个股涨停的板块  日K线数据
+"""
+
 def _get_plate_kline_day(
     stock_id: str = "801045",
     index: int = 0,

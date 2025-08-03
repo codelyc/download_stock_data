@@ -3,6 +3,10 @@ import os
 from tqdm import tqdm
 import sys
 
+"""
+合并bk 日k 与 每日涨停指标 成一个新的数据
+"""
+
 # 将上级目录添加到sys.path
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
